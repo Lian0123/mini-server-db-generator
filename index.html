@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="OpenAPI 程式碼產生器：純前端生成 Node.js CRUD Server、ORM 與 migration 檔案。" />
+    <meta name="keywords" content="OpenAPI,CRUD,Generator,Node.js,Prisma,Express,Fastify,NestJS" />
+    <meta property="og:title" content="OpenAPI CRUD Generator" />
+    <meta property="og:description" content="使用 OpenAPI 規格，一鍵生成 Node.js CRUD 專案。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="./" />
+    <meta name="twitter:card" content="summary" />
+    <title>OpenAPI CRUD Generator</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230e5ae7'/%3E%3Cpath d='M16 20h32v6H16zm0 12h32v6H16zm0 12h20v6H16z' fill='white'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="file-open-hint" class="file-hint" style="display: none">
+      目前使用 file:// 開啟。核心功能可使用；但 PWA 安裝與 Service Worker 離線快取需在 http/https 下啟用。
+    </div>
+    <div id="root"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="./generator.js"></script>
+    <script src="./app.js"></script>
+    <script>
+      if (window.location.protocol === 'file:') {
+        const hint = document.getElementById('file-open-hint')
+        if (hint) hint.style.display = 'block'
+      }
+
+      const isWebProtocol = window.location.protocol === 'http:' || window.location.protocol === 'https:'
+      if (isWebProtocol) {
+        const manifestLink = document.createElement('link')
+        manifestLink.rel = 'manifest'
+        manifestLink.href = './manifest.webmanifest'
+        document.head.appendChild(manifestLink)
+      }
+
+      if (isWebProtocol && 'serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {})
+        })
+      }
+    </script>
+  </body>
+</html>

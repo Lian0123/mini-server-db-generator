@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebMCP API Example</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 18px; color: #1b2230; }
+      .card { max-width: 980px; border: 1px solid #d7dce6; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; }
+      label { display: flex; flex-direction: column; gap: 4px; width: 100%; margin-bottom: 10px; }
+      input, select, textarea, button { font: inherit; }
+      input, select, textarea { border: 1px solid #cfd6e3; border-radius: 8px; padding: 8px 10px; }
+      textarea { min-height: 180px; resize: vertical; }
+      button { border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; background: #0e5ae7; color: #fff; }
+      button.secondary { background: #e8edfb; color: #25304a; }
+      pre { background: #0d1117; color: #e6edf3; padding: 12px; border-radius: 8px; overflow: auto; min-height: 220px; }
+      .hint { font-size: 13px; margin: 8px 0; color: #445; }
+      @media (max-width: 720px) { .row > * { width: 100%; } button { width: 100%; } }
+    </style>
+  </head>
+  <body>
+    <h1>WebMCP API Example</h1>
+    <p class="hint">可直接呼叫你的 WebMCP 生成 API，並檢查 endpoint 健康狀態。file:// 模式請輸入完整 https:// endpoint 並確認 CORS。</p>
+    <p class="hint">連線狀態：<span id="status">尚未連線</span>｜Transport：HTTP</p>
+
+    <div class="card">
+      <label>
+        API Endpoint
+        <input id="endpoint" value="/api/webmcp/generate" />
+      </label>
+
+      <div class="row">
+        <label style="max-width:220px;">
+          Framework
+          <select id="framework">
+            <option value="express">Express</option>
+            <option value="fastify">Fastify</option>
+            <option value="nestjs">NestJS</option>
+          </select>
+        </label>
+
+        <label style="max-width:220px;">
+          Database
+          <select id="databaseType">
+            <option value="postgresql">PostgreSQL</option>
+            <option value="mysql">MySQL</option>
+            <option value="sqlite">SQLite</option>
+            <option value="mssql">MSSQL</option>
+            <option value="mongodb">MongoDB</option>
+          </select>
+        </label>
+      </div>
+
+      <label>
+        OpenAPI Spec
+        <textarea id="spec">openapi: 3.0.3
+info:
+  title: Demo API
+  version: 1.0.0
+paths:
+  /users:
+    get:
+      responses:
+        '200':
+          description: ok</textarea>
+      </label>
+
+      <div class="row">
+        <button id="check" class="secondary">一鍵健康檢查</button>
+        <button id="run">tools/call（generate）</button>
+      </div>
+    </div>
+
+    <h2>Result</h2>
+    <pre id="result">尚未呼叫</pre>
+
+    <script>
+      const resultNode = document.getElementById('result')
+
+      function resolveEndpoint(endpoint) {
+        const value = endpoint.trim()
+        if (!value) throw new Error('endpoint is empty')
+
+        const isFile = window.location.protocol === 'file:'
+        if (isFile && !value.startsWith('http://') && !value.startsWith('https://')) {
+          throw new Error('file:// 模式需要完整 http(s) endpoint')
+        }
+
+        return value.startsWith('http://') || value.startsWith('https://')
+          ? value
+          : new URL(value, window.location.href).toString()
+      }
+
+      document.getElementById('check').addEventListener('click', async () => {
+        document.getElementById('status').textContent = '檢查中'
+        resultNode.textContent = '檢查中...'
+        try {
+          const endpoint = resolveEndpoint(document.getElementById('endpoint').value)
+          const optionsResp = await fetch(endpoint, { method: 'OPTIONS' }).catch(() => null)
+          const getResp = await fetch(endpoint, { method: 'GET' }).catch(() => null)
+
+          resultNode.textContent = JSON.stringify({
+            ok: true,
+            endpoint,
+            options: optionsResp ? { status: optionsResp.status, ok: optionsResp.ok } : { status: null, ok: false },
+            get: getResp ? { status: getResp.status, ok: getResp.ok } : { status: null, ok: false }
+          }, null, 2)
+          document.getElementById('status').textContent = '可用'
+        } catch (error) {
+          resultNode.textContent = JSON.stringify({ ok: false, error: error.message }, null, 2)
+          document.getElementById('status').textContent = '不可用'
+        }
+      })
+
+      document.getElementById('run').addEventListener('click', async () => {
+        document.getElementById('status').textContent = '呼叫中'
+        resultNode.textContent = '呼叫中...'
+
+        try {
+          const endpoint = resolveEndpoint(document.getElementById('endpoint').value)
+          const openApiSpec = document.getElementById('spec').value
+          const framework = document.getElementById('framework').value
+          const databaseType = document.getElementById('databaseType').value
+
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              openApiSpec,
+              options: {
+                projectName: 'webmcp-generated',
+                framework,
+                databaseType,
+                authEnabled: true,
+                tokenSecret: 'example-secret',
+                tokenExpiry: '1h'
+              }
+            })
+          })
+
+          const text = await response.text()
+          let data
+          try {
+            data = JSON.parse(text)
+          } catch {
+            data = { raw: text }
+          }
+
+          resultNode.textContent = JSON.stringify({
+            ok: response.ok,
+            status: response.status,
+            endpoint,
+            data
+          }, null, 2)
+          document.getElementById('status').textContent = response.ok ? '成功' : '失敗'
+        } catch (error) {
+          resultNode.textContent = JSON.stringify({ ok: false, error: error.message }, null, 2)
+          document.getElementById('status').textContent = '失敗'
+        }
+      })
+    </script>
+  </body>
+</html>

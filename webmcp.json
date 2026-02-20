@@ -1,0 +1,34 @@
+{
+  "name": "openapi-crud-generator-webmcp",
+  "version": "1.2.0",
+  "description": "Generate Node.js CRUD project files from OpenAPI spec via WebMCP API",
+  "api": {
+    "healthCheck": {
+      "methods": ["OPTIONS", "GET"],
+      "url": "/api/webmcp/generate",
+      "description": "Endpoint availability and CORS readiness check"
+    },
+    "generate": {
+      "method": "POST",
+      "url": "/api/webmcp/generate",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "openApiSpec": "string (yaml/json)",
+        "options": {
+          "projectName": "string",
+          "framework": "express|fastify|nestjs",
+          "databaseType": "mysql|postgresql|sqlite|mssql|mongodb",
+          "authEnabled": "boolean",
+          "tokenSecret": "string",
+          "tokenExpiry": "string"
+        }
+      },
+      "response": {
+        "metadata": "object",
+        "files": "record<string,string>"
+      }
+    }
+  }
+}

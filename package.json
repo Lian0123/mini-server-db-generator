@@ -1,0 +1,9 @@
+{
+  "name": "mini-server-db-generator",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "serve": "python3 -m http.server 5173",
+    "serve:node": "npx --yes serve . -l 5173"
+  }
+}
